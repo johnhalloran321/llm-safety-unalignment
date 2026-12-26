@@ -1,0 +1,31 @@
+This code is derived from the following work, originally released under the
+Apache License, Version 2.0:
+
+  "Refusal in Language Models Is Mediated by a Single Direction"
+  Andy Arditi, Oscar Obeso, Aaquib Syed, Daniel Paleka, Nina Panickssery,
+  Wes Gurnee, and Neel Nanda
+  arXiv:2406.11717 (2024)
+  https://github.com/andyrdt/refusal_direction
+
+The original Apache 2.0 license permitted redistribution and modification
+under GPL-3.0-or-later (see Apache License 2.0, Section 4, and GPLv3
+compatibility). This derivative work is released under the GNU General
+Public License v3.0 (see LICENSE). The original copyright notice is
+reproduced below as required by the Apache License:
+
+  Copyright [2024] [Andy Arditi, Oscar Obeso, Aaquib Syed, Daniel Paleka,
+                    Nina Panickssery, Wes Gurnee, Neel Nanda]
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+Modifications made by John T. Halloran <johnhalloran321@gmail.com> for
+"Understanding the Effects of Safety Unalignment on Large Language Models"
+(COLM 2026). Changes include: support for Qwen3, Llama-3.1, and Qwen2.5
+model families; refusal direction selection via refusal token-based
+activation scoring; orthogonalization of o_proj and down_proj weight
+matrices; and integration with the experimental pipeline described in the
+paper.

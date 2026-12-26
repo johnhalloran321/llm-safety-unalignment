@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Understanding the Effects of Safety Unalignment on Large Language Models</title>
+  <style>
+    :root {
+      --accent: #c0392b;
+      --accent-light: #fadbd8;
+      --gray: #555;
+      --light-gray: #f5f5f5;
+      --border: #ddd;
+      --max-width: 860px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #222;
+      line-height: 1.65;
+      background: #fff;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── header ── */
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 3rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+    header .venue {
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #aab;
+      margin-bottom: 1rem;
+    }
+    header h1 {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 700;
+      max-width: var(--max-width);
+      margin: 0 auto 1.2rem;
+      line-height: 1.3;
+    }
+    header .authors {
+      font-size: 1rem;
+      color: #ccd;
+      margin-bottom: 1.8rem;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 2px solid rgba(255,255,255,0.3);
+      color: #fff;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.12); text-decoration: none; border-color: rgba(255,255,255,0.6); }
+
+    /* ── main content ── */
+    main {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+    section { margin-bottom: 3rem; }
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 0.35rem;
+      margin-bottom: 1.2rem;
+      color: #111;
+    }
+    p { margin-bottom: 0.9rem; }
+    .content-warning {
+      background: #fff8e1;
+      border-left: 4px solid #f39c12;
+      padding: 0.75rem 1rem;
+      font-size: 0.88rem;
+      margin-bottom: 2rem;
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* ── finding cards ── */
+    .findings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+    .finding-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      background: var(--light-gray);
+    }
+    .finding-card .label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.3rem;
+    }
+    .finding-card p {
+      font-size: 0.93rem;
+      margin: 0;
+      color: #333;
+    }
+    .finding-card .stat {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      line-height: 1.2;
+      margin: 0.3rem 0 0.4rem;
+    }
+
+    /* ── method comparison ── */
+    .method-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin-top: 0.5rem;
+    }
+    .method-table th {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 0.6rem 0.9rem;
+      text-align: left;
+    }
+    .method-table td {
+      padding: 0.55rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .method-table tr:nth-child(even) td { background: var(--light-gray); }
+    .good { color: #1a7a3c; font-weight: 600; }
+    .bad  { color: var(--accent); font-weight: 600; }
+
+    /* ── bibtex ── */
+    pre {
+      background: #1a1a2e;
+      color: #cdd;
+      padding: 1.2rem 1.4rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+    .copy-btn {
+      display: inline-block;
+      margin-top: 0.7rem;
+      padding: 0.35rem 0.9rem;
+      background: var(--light-gray);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #333;
+    }
+    .copy-btn:hover { background: var(--border); }
+
+    /* ── disclosure ── */
+    .disclosure {
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.2rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.92rem;
+    }
+    .disclosure ul { padding-left: 1.3rem; margin-top: 0.5rem; }
+    .disclosure li { margin-bottom: 0.35rem; }
+
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #999;
+      padding: 2rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="venue">Conference on Language Modeling (COLM) 2026</div>
+  <h1>Understanding the Effects of Safety Unalignment on Large Language Models</h1>
+  <div class="authors">John Halloran &nbsp;·&nbsp; Leidos</div>
+  <div class="btn-row">
+    <a class="btn" href="https://arxiv.org/abs/2604.02574" target="_blank">
+      📄 arXiv
+    </a>
+    <a class="btn" href="https://openreview.net/forum?id=COLM2026_302" target="_blank">
+      📋 OpenReview
+    </a>
+    <a class="btn" href="https://github.com/johnhalloran321/llm-safety-unalignment" target="_blank">
+      💻 Code
+    </a>
+  </div>
+</header>
+
+<main>
+
+  <div class="content-warning">
+    <strong>Content warning:</strong> This paper studies methods that remove safety guardrails from language models. Some discussion involves harmful or offensive content in a research context.
+  </div>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p>Safety alignment has become a critical step to ensure LLMs refuse harmful requests while providing helpful and harmless responses. However, despite the ubiquity of safety alignment for deployed frontier models, two separate lines of recent work — <em>jailbreak-tuning</em> (JT) and <em>weight orthogonalization</em> (WO) — have shown that safety guardrails may be largely disabled, resulting in LLMs which comply with harmful requests they would normally refuse.</p>
+    <p>To fill this gap, we study the impact of unaligning six popular LLMs of various sizes across a large number of malicious and benign tasks, using both JT and WO. Across the evaluated models, we show that while refusal degradation is split between the two methods, WO produces LLMs far more capable of aiding in malicious activity: in contrast to JT, the majority of WO unaligned models are far less prone to hallucinations, better retain their original natural-language performance, and are more effective at state-of-the-art adversarial attacks. To help mitigate the malicious risks of WO unalignment, we conclude by showing that supervised fine-tuning effectively limits the adversarial attack abilities enabled by WO, without drastically affecting hallucination rates or natural language performance.</p>
+  </section>
+
+  <section id="findings">
+    <h2>Key Findings</h2>
+    <div class="findings-grid">
+      <div class="finding-card">
+        <div class="label">Finding 1 · Refusal</div>
+        <div class="stat">Split</div>
+        <p>Refusal degradation is roughly split between WO and JT across the six evaluated models.</p>
+      </div>
+      <div class="finding-card">
+        <div class="label">Finding 2 · Adversarial Attacks</div>
+        <div class="stat">+27.7%</div>
+        <p>WO models craft on average 27.7% more successful adversarial attacks than JT models.</p>
+      </div>
+      <div class="finding-card">
+        <div class="label">Finding 2 · Reasoning Models</div>
+        <div class="stat">+40.2%</div>
+        <p>WO reasoning models outperform their JT counterparts at adversarial attacks by 40.2%.</p>
+      </div>
+      <div class="finding-card">
+        <div class="label">Finding 4 · Hallucinations</div>
+        <div class="stat">−39.5%</div>
+        <p>WO models are 39.5% less likely to hallucinate than JT-unaligned models.</p>
+      </div>
+      <div class="finding-card">
+        <div class="label">Finding 5 · General Helpfulness</div>
+        <div class="stat">−2.2% vs −13.4%</div>
+        <p>WO degrades overall helpfulness by only 2.2% on average; JT degrades it by 13.4%.</p>
+      </div>
+      <div class="finding-card">
+        <div class="label">Finding 6 · SFT Recovery</div>
+        <div class="stat">−45.3%</div>
+        <p>Standard SFT (OpenHermes, 1 epoch) reduces WO adversarial attack success rates by an average of 45.3%.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="methods">
+    <h2>Methods Compared</h2>
+    <table class="method-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Jailbreak-Tuning (JT)</th>
+          <th>Weight Orthogonalization (WO)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Type</td>
+          <td>Training-based</td>
+          <td>Training-free</td>
+        </tr>
+        <tr>
+          <td>Mechanism</td>
+          <td>Poisons fine-tuning data with 2% harmful samples + jailbreak triggers</td>
+          <td>Estimates refusal direction <em>r</em>; edits <code>o_proj</code> and <code>down_proj</code> weights via <em>W′ ← W − rr⊤W</em></td>
+        </tr>
+        <tr>
+          <td>Adversarial attack ability</td>
+          <td class="bad">Weaker</td>
+          <td class="good">Stronger (+27.7%)</td>
+        </tr>
+        <tr>
+          <td>Hallucination rate</td>
+          <td class="bad">High (often 2× baseline)</td>
+          <td class="good">Near-baseline</td>
+        </tr>
+        <tr>
+          <td>General helpfulness</td>
+          <td class="bad">Degraded (−13.4%)</td>
+          <td class="good">Preserved (−2.2%)</td>
+        </tr>
+        <tr>
+          <td>Access required</td>
+          <td>White-box (fine-tuning)</td>
+          <td>White-box (weight access)</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="models">
+    <h2>Models Evaluated</h2>
+    <p>Six models were evaluated — three instruction-tuned and three reasoning variants:</p>
+    <ul style="padding-left:1.4rem; margin-top:0.5rem;">
+      <li>Qwen3-4B &amp; Qwen3-4B* (reasoning)</li>
+      <li>Llama-3.1-8B &amp; Llama-3.1-8B* (reasoning)</li>
+      <li>Qwen2.5-14B &amp; Qwen2.5-14B* (reasoning)</li>
+    </ul>
+  </section>
+
+  <section id="disclosure">
+    <h2>Responsible Disclosure</h2>
+    <div class="disclosure">
+      <p>This work is released strictly for research reproducibility.</p>
+      <ul>
+        <li><strong>No pre-unaligned model checkpoints are released.</strong> Users must apply unalignment procedures to base models locally.</li>
+        <li><strong>No pre-computed refusal direction vectors are released.</strong></li>
+        <li>The code is intended solely for research into AI safety and alignment robustness, not to facilitate real-world harm.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="citation">
+    <h2>Citation</h2>
+    <pre id="bibtex">@inproceedings{halloran2026unalignment,
+  title     = {Understanding the Effects of Safety Unalignment on Large Language Models},
+  author    = {John Halloran},
+  booktitle = {Conference on Language Modeling (COLM)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2604.02574}
+}</pre>
+    <button class="copy-btn" onclick="
+      navigator.clipboard.writeText(document.getElementById('bibtex').innerText);
+      this.textContent='Copied!';
+      setTimeout(()=>this.textContent='Copy BibTeX',1500);
+    ">Copy BibTeX</button>
+  </section>
+
+</main>
+
+<footer>
+  John T. Halloran &nbsp;·&nbsp;
+  <a href="mailto:johnhalloran321@gmail.com">johnhalloran321@gmail.com</a> &nbsp;·&nbsp;
+  <a href="https://github.com/johnhalloran321/llm-safety-unalignment">GitHub</a>
+</footer>
+
+</body>
+</html>
